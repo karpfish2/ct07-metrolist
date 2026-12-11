@@ -1,6 +1,7 @@
 package com.metrolist.shared.youtube.playback
 
 import android.content.ComponentName
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
@@ -26,6 +27,10 @@ internal class RemotePoTokenMinter(
     private var pending: CompletableDeferred<Bundle>? = null
     private var requestId = 0
     private val idleUnbind = Runnable { close() }
+
+    // CT07 fork: on 512 MB phones the ~50 MB Chromium process should not idle for minutes between tracks.
+    private val idleTimeoutMs =
+        if ((context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true) LOW_RAM_IDLE_TIMEOUT_MS else IDLE_TIMEOUT_MS
     private val replies =
         Messenger(
             Handler(Looper.getMainLooper()) { message ->
@@ -72,7 +77,7 @@ internal class RemotePoTokenMinter(
                         expiresAtMs = data.getLong(PoTokenIpc.EXPIRES_AT),
                     )
                 } ?: throw PoTokenException("PoToken service timed out")
-            handler.postDelayed(idleUnbind, minOf(IDLE_TIMEOUT_MS, (minted.expiresAtMs - System.currentTimeMillis()).coerceAtLeast(0)))
+            handler.postDelayed(idleUnbind, minOf(idleTimeoutMs, (minted.expiresAtMs - System.currentTimeMillis()).coerceAtLeast(0)))
             succeeded = true
             return minted
         } finally {
@@ -85,7 +90,7 @@ internal class RemotePoTokenMinter(
         if (connection != null) return
         connect()
         handler.removeCallbacks(idleUnbind)
-        handler.postDelayed(idleUnbind, IDLE_TIMEOUT_MS)
+        handler.postDelayed(idleUnbind, idleTimeoutMs)
     }
 
     private fun connect(): Connection =
@@ -163,6 +168,7 @@ internal class RemotePoTokenMinter(
         const val REQUEST_TIMEOUT_MS = 35_000L
 
         const val IDLE_TIMEOUT_MS = 6L * 60_000L
+        const val LOW_RAM_IDLE_TIMEOUT_MS = 30_000L
     }
 }
 

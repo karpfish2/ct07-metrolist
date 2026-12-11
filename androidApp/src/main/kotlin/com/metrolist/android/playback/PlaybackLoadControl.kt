@@ -9,12 +9,16 @@ import androidx.media3.exoplayer.analytics.PlayerId
 import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import androidx.media3.exoplayer.upstream.DefaultAllocator
+import com.metrolist.android.BuildConfig
+
+private val maxAudioBurstUs = if (BuildConfig.KEY_UI) 45_000_000L else 90_000_000L
 
 internal fun playbackTargetBufferBytes(hasVideo: Boolean): Int =
     if (hasVideo) {
         DefaultLoadControl.DEFAULT_VIDEO_BUFFER_SIZE_FOR_LOCAL_PLAYBACK + DefaultLoadControl.DEFAULT_AUDIO_BUFFER_SIZE
     } else {
-        2 * 1024 * 1024
+        // CT07 fork: allocator segments stay on the Java heap; a 512 MB phone keeps half the burst.
+        if (BuildConfig.KEY_UI) 1024 * 1024 else 2 * 1024 * 1024
     }
 
 internal fun createPlaybackLoadControl(bufferForPlaybackMs: Int = 2_000): DefaultLoadControl = PlaybackLoadControl(bufferForPlaybackMs)
@@ -73,10 +77,10 @@ private class PlaybackLoadControl(
         val refillDurationUs =
             Util
                 .getMediaDurationForPlayoutDuration(20_000_000L, parameters.playbackSpeed.coerceAtLeast(1f))
-                .coerceAtMost(90_000_000L)
+                .coerceAtMost(maxAudioBurstUs)
         loadingAudioBurst =
             when {
-                byteBudgetReached || parameters.bufferedDurationUs >= 90_000_000L -> false
+                byteBudgetReached || parameters.bufferedDurationUs >= maxAudioBurstUs -> false
                 parameters.bufferedDurationUs < refillDurationUs -> true
                 else -> loadingAudioBurst
             }

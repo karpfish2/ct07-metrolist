@@ -15,6 +15,9 @@ internal fun sabrStreamingTokenSupplier(
 ): (suspend () -> ByteArray?)? {
     if (bootstrap.poToken != null || provider == null) return null
     val manifest = PlaybackClientCatalog.findManifest(profileId.substringBefore("__")) ?: return null
+    // Low-memory builds keep native tokenless profiles tokenless: page attestation would start the WebView process.
+    val declaredKinds = manifest.poTokens.gvs.providers
+    if (WebPoTokenHealth.preferTokenless && declaredKinds.isEmpty()) return null
     // Native tokenless profiles have no declared web-token rule; try page attestation and let rejection recover.
     val kinds =
         manifest.poTokens.gvs.providers

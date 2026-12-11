@@ -1011,7 +1011,8 @@ class ExoPlaybackPlayer(
                     while (sampleProgress && controllerClock == null) {
                         val pollIntervalMs =
                             playbackPollIntervalMs(
-                                fineProgressActive = visible,
+                                // CT07 fork: the Key UI redraws twice a second and needs no per-frame progress.
+                                fineProgressActive = visible && !BuildConfig.KEY_UI,
                                 positionMs = exo.currentPosition,
                                 durationMs = exo.duration,
                                 playbackSpeed = speed,
@@ -1777,6 +1778,9 @@ class ExoPlaybackPlayer(
                     null
                 }
             }
+            // CT07 fork: no second ExoPlayer (renderers, buffers, audio processors) on a 512 MB phone; the next track
+            // starts after this one ends instead of being preloaded beside it.
+            if (BuildConfig.KEY_UI) return@withContext null
             val separateAudioSession = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)
             // A PCM preload can move system effects off an offloaded track sharing its session.
             if (!separateAudioSession && (offloadRequested() || audioTrackConfigurations[exo]?.offload == true)) {

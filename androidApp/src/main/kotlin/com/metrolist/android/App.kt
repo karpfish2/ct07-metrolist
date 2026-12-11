@@ -62,6 +62,9 @@ import com.metrolist.android.widget.RecognizerWidgetReceiver
 import com.metrolist.android.widget.RecognizerWidgets
 import com.metrolist.android.widget.TurntableWidgetReceiver
 import com.metrolist.android.widget.WidgetThemeConfig
+import com.metrolist.android.xray.MouseMode
+import com.metrolist.android.xray.XrayManager
+import com.metrolist.android.xray.XrayProxySelector
 import com.metrolist.shared.api.lastfm.LastFM
 import com.metrolist.shared.api.lastfm.LastFmGalleryBrowser
 import com.metrolist.shared.auth.AuthManager
@@ -72,6 +75,8 @@ import com.metrolist.shared.discord.DiscordTokenStore
 import com.metrolist.shared.discord.observeDiscordInitialization
 import com.metrolist.shared.equalizer.EqualizerProfiles
 import com.metrolist.shared.listentogether.network.isAllowedListenTogetherServerUrl
+import com.metrolist.shared.network.sharedHttpLowMemory
+import com.metrolist.shared.network.sharedOkHttpClient
 import com.metrolist.shared.playlist.PendingPlaylistAdds
 import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.settings.ResumeOnOpenMode
@@ -86,6 +91,7 @@ import com.metrolist.shared.youtube.playback.AndroidContextProvider
 import com.metrolist.shared.youtube.playback.PlaybackEventLevel
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
+import com.metrolist.shared.youtube.playback.WebPoTokenHealth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -146,6 +152,11 @@ class App :
 
     override fun attachBaseContext(base: Context) {
         val process = currentProcessName()
+        // CT07 fork: :xray only hosts the Go core; skip crash handling and locale setup there.
+        if (BuildConfig.XRAY_ENABLED && process == "${base.packageName}:xray") {
+            super.attachBaseContext(base)
+            return
+        }
         if (process != "${base.packageName}:crash") CrashHandler.install(base)
         if (process == "${base.packageName}:crash") {
             super.attachBaseContext(base)
@@ -171,10 +182,35 @@ class App :
     @OptIn(ExperimentalResourceApi::class)
     override fun onCreate() {
         super.onCreate()
+        val processName = currentProcessName()
+        if (BuildConfig.XRAY_ENABLED && processName == "$packageName:xray") return
         Timber.plant(AppFailureTree())
+        // CT07 fork: info and above in logcat for diagnosing on the phone (no debugger, no Sentry);
+        // debug-level logging allocates on every playback tick.
+        if (BuildConfig.KEY_UI) {
+            Timber.plant(
+                object : Timber.DebugTree() {
+                    override fun isLoggable(
+                        tag: String?,
+                        priority: Int,
+                    ): Boolean = priority >= Log.INFO
+                },
+            )
+            // Play tokenless first and stay tokenless: the WebView PO-token process only starts after a failure.
+            WebPoTokenHealth.preferTokenless = true
+            sharedHttpLowMemory = true
+        }
         instance = this
         AndroidContextProvider.applicationContext = applicationContext
-        val processName = currentProcessName()
+        // CT07 fork: the proxy selector must be in place before any OkHttp client is built.
+        if (BuildConfig.XRAY_ENABLED) {
+            if (processName == packageName) {
+                MouseMode.removeSelf(this)
+                XrayManager.init(this).setOnPoolReset { sharedOkHttpClient.connectionPool.evictAll() }
+            } else if (processName == "$packageName:potoken") {
+                XrayProxySelector.install(this)
+            }
+        }
         if (processName == packageName) {
             Settings.shared.hasCanvasToggle = true
             recovery.run { initializeMainProcess() }
@@ -287,7 +323,7 @@ class App :
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        if (!infrastructureReady) return
+        if (!infrastructureReady || BuildConfig.KEY_UI) return
         get<CoroutineScope>().launch { refreshInstalledWidgetsTheme() }
     }
 
@@ -320,25 +356,28 @@ class App :
             modules(coreModule, sharedModule, appModule)
         }
         Timber.tag(TAG).d("Koin init complete elapsed=%dms", SystemClock.elapsedRealtime() - koinStart)
-        CarLights.start(
-            context = this,
-            applicationScope = get<CoroutineScope>(),
-            playerConnection = { get<PlayerConnection>() },
-            imageLoader = { get<ImageLoader>() },
-        )
+        // CT07 fork: the keypad build has no CarLights or Discord settings to turn these on.
+        if (!BuildConfig.KEY_UI) {
+            CarLights.start(
+                context = this,
+                applicationScope = get<CoroutineScope>(),
+                playerConnection = { get<PlayerConnection>() },
+                imageLoader = { get<ImageLoader>() },
+            )
 
-        get<CoroutineScope>().launch(Dispatchers.Main.immediate) {
-            ProcessLifecycleOwner
-                .get()
-                .lifecycle.currentStateFlow
-                .map { it.isAtLeast(Lifecycle.State.STARTED) }
-                .distinctUntilChanged()
-                .collect(DiscordRpcManager::setForeground)
-        }
-        get<CoroutineScope>().launch(Dispatchers.Main.immediate) {
-            observeDiscordInitialization {
-                DiscordTokenStore.init(this@App)
-                DiscordRpcManager.init(GlobalYouTube.client)
+            get<CoroutineScope>().launch(Dispatchers.Main.immediate) {
+                ProcessLifecycleOwner
+                    .get()
+                    .lifecycle.currentStateFlow
+                    .map { it.isAtLeast(Lifecycle.State.STARTED) }
+                    .distinctUntilChanged()
+                    .collect(DiscordRpcManager::setForeground)
+            }
+            get<CoroutineScope>().launch(Dispatchers.Main.immediate) {
+                observeDiscordInitialization {
+                    DiscordTokenStore.init(this@App)
+                    DiscordRpcManager.init(GlobalYouTube.client)
+                }
             }
         }
 
@@ -346,8 +385,11 @@ class App :
             IconUtils.syncWithPreference(this@App)
         }
 
-        get<CoroutineScope>().launch {
-            BlockedContent.refreshAiSlopBlocklist()
+        // CT07 fork: the Key UI has no use for the multi-megabyte AI blocklist; the settings toggle still forces a refresh.
+        if (!BuildConfig.KEY_UI) {
+            get<CoroutineScope>().launch {
+                BlockedContent.refreshAiSlopBlocklist()
+            }
         }
 
         AppUpdateManager.ensureNotificationChannel(this)
@@ -439,11 +481,7 @@ class App :
         }
     }
 
-    private fun startDatabaseDependentServices() {
-        get<CoroutineScope>().launch(Dispatchers.IO) {
-            SongLikeState.recoverDatabaseLikes(get<MusicDatabase>())
-        }
-        get<CoroutineScope>().launch(Dispatchers.IO) { SentryManager.reportPlaybackClientStats() }
+    private fun startWidgetAndArtworkServices() {
         get<CoroutineScope>().launch {
             MusicRecognitionService.status.collect {
                 try {
@@ -461,9 +499,6 @@ class App :
             }
         }
         observeWidgetThemeChanges()
-        SongMetadataState.bind(get<MusicDatabase>(), get<CoroutineScope>())
-        PendingPlaylistAdds.bind(get<MusicDatabase>(), get<CoroutineScope>())
-        get<SongDownloadManager>().observeTrackedPlaylists(get<CoroutineScope>())
         get<CoroutineScope>().launch {
             PlaybackNetworkStateStore.state
                 .map { it.connected }
@@ -472,6 +507,18 @@ class App :
                     if (connected) get<AudioCacheManager>().repairDownloadedArtwork()
                 }
         }
+    }
+
+    private fun startDatabaseDependentServices() {
+        get<CoroutineScope>().launch(Dispatchers.IO) {
+            SongLikeState.recoverDatabaseLikes(get<MusicDatabase>())
+        }
+        get<CoroutineScope>().launch(Dispatchers.IO) { SentryManager.reportPlaybackClientStats() }
+        // CT07 fork: no widgets, recognition tile (API 24+) or artwork repair for the keypad build.
+        if (!BuildConfig.KEY_UI) startWidgetAndArtworkServices()
+        SongMetadataState.bind(get<MusicDatabase>(), get<CoroutineScope>())
+        PendingPlaylistAdds.bind(get<MusicDatabase>(), get<CoroutineScope>())
+        get<SongDownloadManager>().observeTrackedPlaylists(get<CoroutineScope>())
         get<CoroutineScope>().launch {
             val settings = Settings.shared
             val location = Json.encodeToString(listOf(settings.audioCacheLocation, settings.downloadLocation, settings.customDownloadPath))

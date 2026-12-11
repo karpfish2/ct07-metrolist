@@ -240,7 +240,7 @@ sentry {
     autoInstallation {
         enabled.set(false)
     }
-    ignoredBuildTypes.set(setOf("debug", "benchmark", "izzy"))
+    ignoredBuildTypes.set(setOf("debug", "benchmark", "izzy", "ct07"))
     tracingInstrumentation.enabled.set(false)
     org.set("metrolistgroup")
     projectName.set("metrolist-kmp")
@@ -271,7 +271,9 @@ android {
         vectorDrawables.useSupportLibrary = true
 
         buildConfigField("Long", "DISCORD_APP_ID", "1447278780795064401L")
-        buildConfigField("Boolean", "UPDATER_ENABLED", "true")
+        buildConfigField("boolean", "UPDATER_ENABLED", "true")
+        buildConfigField("boolean", "XRAY_ENABLED", "false")
+        buildConfigField("boolean", "KEY_UI", "false")
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }
 
@@ -320,8 +322,23 @@ android {
         // IzzyOnDroid ships updates itself and must not carry Sentry or Lyprio credentials.
         create("izzy") {
             initWith(getByName("release"))
-            buildConfigField("Boolean", "UPDATER_ENABLED", "false")
+            buildConfigField("boolean", "UPDATER_ENABLED", "false")
             matchingFallbacks += "release"
+        }
+        // CT07 keypad phone fork: izzy without updater/Sentry, armeabi-v7a only, embedded Xray, debug key like the Key* apps.
+        create("ct07") {
+            initWith(getByName("izzy"))
+            buildConfigField("boolean", "XRAY_ENABLED", "true")
+            buildConfigField("boolean", "KEY_UI", "true")
+            applicationIdSuffix = ".ct07"
+            versionNameSuffix = "-ct07"
+            manifestPlaceholders["appLabel"] = "Metrolist CT07"
+            ndk.abiFilters += "armeabi-v7a"
+            ndk.debugSymbolLevel = "NONE"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("izzy", "release")
+            // No Compose UI in this build: MainActivity is a stub, and these rules fail the build if Compose comes back.
+            proguardFile("proguard-ct07.pro")
         }
         debug {
             applicationIdSuffix = ".debug"
@@ -349,12 +366,16 @@ android {
                 .dir("generated/assets/copyAndroidMainComposeResourcesToAndroidAssets")
                 .get()
                 .asFile.absolutePath
+        // MainActivity (the Compose host) lives in src/fullUi; the ct07 build has its own stub in src/ct07.
+        listOf("debug", "release", "izzy").forEach { getByName(it).kotlin.directories += "src/fullUi/kotlin" }
         getByName("benchmark") {
             kotlin.directories += "src/release/kotlin"
+            kotlin.directories += "src/fullUi/kotlin"
             manifest.srcFile("src/benchmark/AndroidManifest.xml")
         }
         // The debug source set holds the no-op Sentry reporters.
         getByName("izzy").kotlin.directories += "src/debug/kotlin"
+        getByName("ct07").kotlin.directories += "src/debug/kotlin"
     }
 
     packaging {
@@ -412,6 +433,8 @@ val generateAndroidStrings =
 
 androidComponents {
     onVariants { variant ->
+        // CT07 has ~170 MB free on /data: keep the 33 MB libxray.so stored in the APK instead of extracting a copy.
+        if (variant.buildType == "ct07") variant.packaging.jniLibs.useLegacyPackaging.set(false)
         variant.sources.res?.addGeneratedSourceDirectory(generateAndroidStrings, GenerateAndroidStringsTask::outputDirectory)
         variant.instrumentation.transformClassesWith(NavDisplayZIndexFallback::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COMPUTE_FRAMES_FOR_INSTRUMENTED_METHODS)
@@ -421,7 +444,7 @@ androidComponents {
 val composeStringsResource =
     "assets/composeResources/com.metrolist.shared.generated.resources/values/strings.commonMain.cvr"
 
-listOf("debug", "release", "benchmark", "izzy").forEach { variant ->
+listOf("debug", "release", "benchmark", "izzy", "ct07").forEach { variant ->
     val verification =
         tasks.register<VerifyComposeResourcesTask>("verify${variant.replaceFirstChar(Char::uppercaseChar)}ComposeResources") {
             apkDirectory.set(layout.buildDirectory.dir("outputs/apk/$variant"))
@@ -437,7 +460,7 @@ configurations["benchmarkImplementation"].extendsFrom(configurations["releaseImp
 
 configurations
     .matching {
-        it.name in setOf("debugRuntimeClasspath", "releaseRuntimeClasspath", "benchmarkRuntimeClasspath", "izzyRuntimeClasspath")
+        it.name in setOf("debugRuntimeClasspath", "releaseRuntimeClasspath", "benchmarkRuntimeClasspath", "izzyRuntimeClasspath", "ct07RuntimeClasspath")
     }.configureEach {
         exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect")
     }

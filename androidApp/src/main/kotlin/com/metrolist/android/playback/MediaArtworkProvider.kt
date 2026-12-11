@@ -19,6 +19,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.toBitmap
+import com.metrolist.android.BuildConfig
 import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.utils.artworkCacheCandidates
 import com.metrolist.shared.utils.canonicalArtworkUrl
@@ -37,7 +38,8 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
-private const val CURRENT_ARTWORK_TARGET_PX = 512
+// CT07 fork: the keypad build only shows artwork on a 240x320 screen; a 512 px bitmap costs about 1 MB per copy.
+private val CURRENT_ARTWORK_TARGET_PX = if (BuildConfig.KEY_UI) 192 else 512
 private const val CURRENT_ARTWORK_UPGRADE_TIMEOUT_MS = 4_000L
 private const val CURRENT_ARTWORK_RETRY_INTERVAL_MS = 30_000L
 
@@ -150,7 +152,7 @@ class MediaArtworkProvider : ContentProvider() {
                                 ImageRequest
                                     .Builder(appContext)
                                     .data(url)
-                                    .size(512)
+                                    .size(CURRENT_ARTWORK_TARGET_PX)
                                     .diskCacheKey(key)
                                     .memoryCachePolicy(CachePolicy.DISABLED)
                                     .build(),

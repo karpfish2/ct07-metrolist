@@ -15,11 +15,15 @@ object WebPoTokenHealth {
     @Volatile
     private var rejectedUntilMs = 0L
 
+    // Low-memory builds start tokenless and keep playing tokenless, so the WebView minter only starts after a failure.
+    @Volatile
+    var preferTokenless = false
+
     fun recordRejection(nowMs: Long = Clock.System.now().toEpochMilliseconds()) {
         rejectedUntilMs = nowMs + REJECTION_TTL_MS
     }
 
-    fun tokensRejected(nowMs: Long = Clock.System.now().toEpochMilliseconds()): Boolean = nowMs < rejectedUntilMs
+    fun tokensRejected(nowMs: Long = Clock.System.now().toEpochMilliseconds()): Boolean = preferTokenless || nowMs < rejectedUntilMs
 
     internal fun reset() {
         rejectedUntilMs = 0L

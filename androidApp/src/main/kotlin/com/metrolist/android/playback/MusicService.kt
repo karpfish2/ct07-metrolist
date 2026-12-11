@@ -189,6 +189,7 @@ import java.util.concurrent.TimeoutException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import android.provider.Settings as AndroidSettings
+import com.metrolist.android.BuildConfig as AppBuildConfig
 import com.metrolist.shared.generated.resources.Res as SharedRes
 import com.metrolist.shared.generated.resources.start_radio as sharedStartRadio
 
@@ -749,7 +750,8 @@ class MusicService :
             .restorePersistedAccounts()
 
         registerVolumeMuteObserver()
-        observeAndroidAutoConnection()
+        // CT07 fork: the keypad build has no Android Auto and no home-screen widgets.
+        if (!AppBuildConfig.KEY_UI) observeAndroidAutoConnection()
         setupMediaSession()
         observePlaybackEvents()
         observeCastState()
@@ -764,8 +766,10 @@ class MusicService :
                 AndroidDeviceConnect.manager.remote.attach(syncPlayback.port)
             }
         startPlaybackPersistence()
-        startWidgetUpdates()
-        startWidgetProgressUpdates()
+        if (!AppBuildConfig.KEY_UI) {
+            startWidgetUpdates()
+            startWidgetProgressUpdates()
+        }
         observeSettingsChanges()
 
         running.value = true
@@ -2709,6 +2713,7 @@ class MusicService :
     }
 
     private fun updateWidgetsNow() {
+        if (AppBuildConfig.KEY_UI) return
         serviceScope.launch { updateWidgetsSnapshot() }
     }
 
@@ -3376,7 +3381,7 @@ class MusicService :
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        if (::player.isInitialized) {
+        if (::player.isInitialized && !AppBuildConfig.KEY_UI) {
             widgetManager.refreshProgressDemand()
             updateWidgetsNow()
         }

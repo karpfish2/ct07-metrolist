@@ -25,10 +25,14 @@ actual val sharedHttpTransportHandlesFailures = true
 
 actual fun Throwable.isHttpTransportException(): Boolean = this is IOException
 
+/** Low-memory builds keep fewer idle connections (each holds TLS state here and a tunnel in a local proxy); set before first use. */
+@Volatile
+var sharedHttpLowMemory = false
+
 val sharedOkHttpClient: OkHttpClient by lazy {
     OkHttpClient
         .Builder()
-        .connectionPool(ConnectionPool(10, 5, TimeUnit.MINUTES))
+        .connectionPool(if (sharedHttpLowMemory) ConnectionPool(4, 1, TimeUnit.MINUTES) else ConnectionPool(10, 5, TimeUnit.MINUTES))
         .eventListenerFactory {
             object : EventListener() {
                 override fun callFailed(

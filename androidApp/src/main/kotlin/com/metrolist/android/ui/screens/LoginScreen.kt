@@ -178,7 +178,7 @@ internal fun loginNavigationAction(
     }
 
 @SuppressLint("SetJavaScriptEnabled")
-private fun WebSettings.configureForLogin(userAgent: String) {
+internal fun WebSettings.configureForLogin(userAgent: String) {
     javaScriptEnabled = true
     domStorageEnabled = true
     mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -192,7 +192,7 @@ private fun WebSettings.configureForLogin(userAgent: String) {
     userAgentString = userAgent
 }
 
-private fun WebView.disposeLoginWebView() {
+internal fun WebView.disposeLoginWebView() {
     stopLoading()
     removeJavascriptInterface("Android")
     removeAllViews()

@@ -16,6 +16,11 @@ fun Context.isAndroidTv(): Boolean {
         packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 }
 
+/** CT07 fork: keypad phones (D-pad, soft keys, no touchscreen) get the Key UI and smaller caches. */
+fun Context.isKeypadPhone(): Boolean =
+    resources.configuration.touchscreen == Configuration.TOUCHSCREEN_NOTOUCH &&
+        resources.configuration.navigation == Configuration.NAVIGATION_DPAD
+
 internal fun isAndroidAutomotive(
     hasAutomotiveFeature: Boolean,
     currentModeType: Int?,

@@ -29,10 +29,19 @@ import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
 import java.util.concurrent.TimeUnit
 
+private const val KEYPAD_MEMORY_CACHE_BYTES = 3L * 1024 * 1024
+
 fun createAppImageLoader(context: Context): ImageLoader {
     val appContext = context.applicationContext
     val maxImageCacheSize = Settings.shared.maxImageCacheSize
-    val memoryCacheRatio = 0.25
+    // Keypad phones (CT07) have 512 MB of RAM: keep decoded artwork small. largeHeap raises maxMemory to 128 MB,
+    // so a ratio alone would still allow about 10 MB there.
+    val memoryCacheBytes =
+        if (appContext.isKeypadPhone()) {
+            minOf((Runtime.getRuntime().maxMemory() * 0.08).toLong(), KEYPAD_MEMORY_CACHE_BYTES)
+        } else {
+            (Runtime.getRuntime().maxMemory() * 0.25).toLong()
+        }
     val okHttpClient =
         sharedOkHttpClient
             .newBuilder()
@@ -59,7 +68,7 @@ fun createAppImageLoader(context: Context): ImageLoader {
             }.memoryCache {
                 MemoryCache
                     .Builder()
-                    .maxSizeBytes((Runtime.getRuntime().maxMemory() * memoryCacheRatio).toLong())
+                    .maxSizeBytes(memoryCacheBytes)
                     .build()
             }.diskCache {
                 ResizableImageDiskCache(

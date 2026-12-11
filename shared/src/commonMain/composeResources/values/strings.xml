@@ -5850,4 +5850,41 @@
     <string name="diagnostics_unavailable" translatable="false">unavailable</string>
     <string name="diagnostics_android" translatable="false">Android</string>
     <string name="linux_audio_legacy_fallback">Metrolist uses PipeWire for audio on Linux. PipeWire is unavailable, so playback is using the legacy audio output. PulseAudio users can keep listening or switch to PipeWire.</string>
+    <!-- CT07 fork: keypad interface (KeyActivity) -->
+    <string name="keypad_nothing_hint">Pick a song in search or library</string>
+    <string name="keypad_new_search">New search…</string>
+    <string name="keypad_open">Open</string>
+    <string name="keypad_exit">Exit</string>
+    <string name="keypad_stop_exit">Stop and exit</string>
+    <string name="keypad_erase">Erase</string>
+    <string name="keypad_search_hint">OK: search · Right: erase</string>
+    <string name="keypad_load_more">Load more</string>
+    <string name="keypad_xray">Xray proxy</string>
+    <string name="keypad_like">Like</string>
+    <string name="keypad_empty">Nothing here</string>
+    <string name="keypad_volume">Volume %1$d of %2$d</string>
+    <string name="keypad_shuffle_on">Shuffle on</string>
+    <string name="keypad_shuffle_off">Shuffle off</string>
+    <string name="keypad_failed">Could not load: %1$s</string>
+    <string name="keypad_main_menu">Main menu</string>
+    <string name="keypad_play_all">Play all</string>
+    <string name="keypad_queued">Added to queue</string>
+    <string name="keypad_liked">Added to liked songs</string>
+    <string name="keypad_unliked">Removed from liked songs</string>
+    <string name="keypad_library_songs">Library songs</string>
+    <string name="keypad_sign_in">Sign in to YouTube</string>
+    <string name="keypad_quality">Audio quality: %1$s</string>
+    <string name="keypad_signed_out">Signed out</string>
+    <string name="keypad_start_failed">Metrolist could not start</string>
+    <string name="keypad_signed_in">Signed in</string>
+    <string name="keypad_login_loading">Loading…</string>
+    <string name="keypad_login_failed">Sign-in failed</string>
+    <string name="keypad_sign_in_google">Google sign-in page</string>
+    <string name="keypad_token_paste">Paste token</string>
+    <string name="keypad_token_scan">Scan token QR code</string>
+    <string name="keypad_token_scan_hint">Token QR code</string>
+    <string name="keypad_token_parts">Parts: %1$d of %2$d</string>
+    <string name="keypad_token_missing">Missing: %1$s</string>
+    <string name="keypad_token_failed">Could not verify the token</string>
+    <string name="keypad_clipboard_empty">Clipboard is empty</string>
 </resources>

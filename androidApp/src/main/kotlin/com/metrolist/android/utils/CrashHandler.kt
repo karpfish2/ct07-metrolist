@@ -44,6 +44,8 @@ object CrashHandler {
         id: String,
         terminateAfterHandoff: Boolean = false,
     ) {
+        // CT07 fork: the keypad build has no Compose crash screen; the report stays in files/crashes.
+        if (BuildConfig.KEY_UI) return
         context.startActivity(
             Intent(context, CrashActivity::class.java).apply {
                 putExtra(EXTRA_CRASH_ID, id)

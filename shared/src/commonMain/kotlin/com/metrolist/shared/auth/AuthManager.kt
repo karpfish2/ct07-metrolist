@@ -235,6 +235,9 @@ class AuthManager {
 
     suspend fun clearAllCredentials(): Result<Unit> = clearAllCredentials(::clearWebCookies)
 
+    /** Signs out without touching WebView cookies, for processes that must not load Chromium (CT07 keypad build). */
+    suspend fun clearSessionCredentials(): Result<Unit> = clearAllCredentials {}
+
     internal suspend fun clearAllCredentials(clearCookies: suspend () -> Unit): Result<Unit> {
         val persistenceResult =
             runCatching {
