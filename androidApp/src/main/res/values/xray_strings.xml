@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CT07 fork: embedded Xray proxy screen (XrayActivity, ScanActivity). -->
+<resources>
+    <string name="xray_title">Xray</string>
+    <string name="xray_toggle">Xray proxy</string>
+    <string name="xray_on">On: all app traffic goes through Xray</string>
+    <string name="xray_off">Off: direct connection</string>
+    <string name="xray_strict">Only through Xray</string>
+    <string name="xray_strict_on">Yes: no direct connections while Xray is down</string>
+    <string name="xray_strict_off">No: direct connection while Xray is down</string>
+    <string name="xray_scan">Scan QR code</string>
+    <string name="xray_scan_sub">vless, vmess, trojan, ss, hysteria2, subscription</string>
+    <string name="xray_paste">Paste from clipboard</string>
+    <string name="xray_paste_sub">Link, list of links, JSON or https subscription</string>
+    <string name="xray_refresh_subs">Refresh subscriptions</string>
+    <string name="xray_subs_count">Subscriptions: %1$d</string>
+    <string name="xray_test">Test connection</string>
+    <string name="xray_log">Xray log</string>
+    <string name="xray_log_empty">Log is empty</string>
+    <string name="xray_state_off">Xray is off</string>
+    <string name="xray_state_connecting">Connecting…</string>
+    <string name="xray_state_on">Running: %1$s</string>
+    <string name="xray_testing">testing…</string>
+    <string name="xray_no_answer">no answer</string>
+    <string name="xray_error">Error: %1$s</string>
+    <string name="xray_no_servers">Add a server first: QR code or clipboard</string>
+    <string name="xray_no_subs">No subscriptions</string>
+    <string name="xray_clipboard_empty">Clipboard is empty</string>
+    <string name="xray_not_a_link">No server links found</string>
+    <string name="xray_added">Servers added: %1$d</string>
+    <string name="xray_add_confirm_title">Add server?</string>
+    <string name="xray_add_confirm_message">Protocol: %1$s\nAddress: %2$s\nSecurity: %3$s\n\nAdd this server? The proxy will not be turned on automatically.</string>
+    <string name="xray_add">Add</string>
+    <string name="xray_intent_unsupported">Only vless, vmess, trojan, ss and hysteria2 links can be opened from other apps</string>
+    <string name="xray_loading">Loading subscription…</string>
+    <string name="xray_delete">Delete</string>
+    <string name="xray_delete_confirm">OK: delete this server</string>
+    <string name="xray_confirm">Delete</string>
+    <string name="xray_ok">OK</string>
+    <string name="xray_close">Close</string>
+    <string name="xray_back">Back</string>
+    <string name="xray_cancel">Cancel</string>
+    <string name="xray_scan_hint">Point at the QR code</string>
+    <string name="xray_scan_torch">Light</string>
+    <string name="xray_scan_focus">Focus</string>
+    <string name="xray_scan_no_camera">Camera is unavailable</string>
+</resources>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Форк для CT07: экран встроенного прокси Xray (XrayActivity, ScanActivity). -->
+<resources>
+    <string name="xray_title">Xray</string>
+    <string name="xray_toggle">Прокси Xray</string>
+    <string name="xray_on">Вкл: весь трафик приложения идёт через Xray</string>
+    <string name="xray_off">Выкл: прямое соединение</string>
+    <string name="xray_strict">Только через Xray</string>
+    <string name="xray_strict_on">Да: без Xray сеть не работает</string>
+    <string name="xray_strict_off">Нет: без Xray — напрямую</string>
+    <string name="xray_scan">Сканировать QR-код</string>
+    <string name="xray_scan_sub">vless, vmess, trojan, ss, hysteria2, подписка</string>
+    <string name="xray_paste">Вставить из буфера</string>
+    <string name="xray_paste_sub">Ссылка, список ссылок, JSON или подписка https</string>
+    <string name="xray_refresh_subs">Обновить подписки</string>
+    <string name="xray_subs_count">Подписок: %1$d</string>
+    <string name="xray_test">Проверить связь</string>
+    <string name="xray_log">Журнал Xray</string>
+    <string name="xray_log_empty">Журнал пуст</string>
+    <string name="xray_state_off">Xray выключен</string>
+    <string name="xray_state_connecting">Подключение…</string>
+    <string name="xray_state_on">Работает: %1$s</string>
+    <string name="xray_testing">проверка…</string>
+    <string name="xray_no_answer">нет ответа</string>
+    <string name="xray_error">Ошибка: %1$s</string>
+    <string name="xray_no_servers">Сначала добавьте сервер: QR-код или буфер</string>
+    <string name="xray_no_subs">Подписок нет</string>
+    <string name="xray_clipboard_empty">Буфер пуст</string>
+    <string name="xray_not_a_link">Ссылок на серверы не найдено</string>
+    <string name="xray_added">Добавлено серверов: %1$d</string>
+    <string name="xray_add_confirm_title">Добавить сервер?</string>
+    <string name="xray_add_confirm_message">Протокол: %1$s\nАдрес: %2$s\nБезопасность: %3$s\n\nДобавить этот сервер? Прокси не включится автоматически.</string>
+    <string name="xray_add">Добавить</string>
+    <string name="xray_intent_unsupported">Из других приложений можно открыть только ссылку vless, vmess, trojan, ss или hysteria2</string>
+    <string name="xray_loading">Загрузка подписки…</string>
+    <string name="xray_delete">Удалить</string>
+    <string name="xray_delete_confirm">OK — удалить этот сервер</string>
+    <string name="xray_confirm">Удалить</string>
+    <string name="xray_ok">OK</string>
+    <string name="xray_close">Закрыть</string>
+    <string name="xray_back">Назад</string>
+    <string name="xray_cancel">Отмена</string>
+    <string name="xray_scan_hint">Наведите на QR-код</string>
+    <string name="xray_scan_torch">Свет</string>
+    <string name="xray_scan_focus">Фокус</string>
+    <string name="xray_scan_no_camera">Камера недоступна</string>
+</resources>

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CT07 fork: embedded Xray (local SOCKS5 in :xray, no TUN/VpnService) and keypad-only extras. -->
+<!-- installLocation auto: the app can live on an SD card adopted as internal storage (CT07 /data is nearly full), and
+     updates stay on the volume it was moved to; with the default internalOnly every update moves it back to /data. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:installLocation="auto">
+
+    <!-- Same removals as the izzy build: no self-updater, no Shizuku. -->
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"
+        tools:node="remove" />
+
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Lets the app take itself out of CT07KeyMouse's mouse_support_list (granted by install.sh). -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!-- dalvik.vm.heapgrowthlimit is 48m on CT07; Compose + Media3 need more headroom (heapsize 128m). -->
+    <application android:largeHeap="true">
+        <receiver
+            android:name="com.metrolist.android.update.CrashUpdateInstallReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="com.metrolist.android.update.UpdateInstallReceiver"
+            tools:node="remove" />
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            tools:node="remove" />
+
+        <!-- Startup initializers run in every process (:xray and :potoken too). The firmware font has no colour
+             emoji to swap in, and baseline profiles do nothing with pm.dexopt.install=interpret-only. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                tools:node="remove" />
+            <meta-data
+                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+                tools:node="remove" />
+        </provider>
+
+        <!-- No Compose UI in ct07: MainActivity is the stub from src/ct07/kotlin that forwards to KeyActivity. -->
+        <activity
+            android:name="com.metrolist.android.MainActivity"
+            android:theme="@android:style/Theme.NoDisplay" />
+        <activity
+            android:name="com.metrolist.android.ui.screens.CrashActivity"
+            tools:node="remove" />
+        <activity
+            android:name="com.metrolist.android.ui.screens.CrashLogsActivity"
+            tools:node="remove" />
+
+        <!-- Home-screen widgets, song recognition and its tile (TileService is API 24+) are not part of the Key UI. -->
+        <receiver
+            android:name="com.metrolist.android.widget.MusicWidgetReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="com.metrolist.android.widget.ExpressiveWidgetReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="com.metrolist.android.widget.PlaylistWidgetReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="com.metrolist.android.widget.TurntableWidgetReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="com.metrolist.android.widget.RecognizerWidgetReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="com.metrolist.android.widget.WidgetActionReceiver"
+            tools:node="remove" />
+        <service
+            android:name="com.metrolist.android.recognition.RecognitionWidgetService"
+            tools:node="remove" />
+        <activity
+            android:name="com.metrolist.android.recognition.RecognitionLaunchActivity"
+            tools:node="remove" />
+        <service
+            android:name="com.metrolist.android.quicksettings.MusicRecognizerTileService"
+            tools:node="remove" />
+
+        <!-- Keypad interface in the Key* style; the MainActivity stub opens it. -->
+        <activity
+            android:name=".key.KeyActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|locale|layoutDirection"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+        <!-- YouTube sign-in with a plain WebView (replaces the Compose login screen). Own process: Chromium cannot
+             unload, so the process exits when the screen closes instead of staying in the main one. -->
+        <activity
+            android:name=".key.KeyLoginActivity"
+            android:process=":login"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Exported only for ACTION_VIEW server links from other apps. XrayActivity re-checks
+             the action, scheme and caller and asks for confirmation before importing. -->
+        <activity
+            android:name=".xray.XrayActivity"
+            android:exported="true"
+            android:label="Xray"
+            android:launchMode="singleTop"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="vless" />
+                <data android:scheme="vmess" />
+                <data android:scheme="trojan" />
+                <data android:scheme="ss" />
+                <data android:scheme="hysteria2" />
+                <data android:scheme="hy2" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".xray.ScanActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+        <service
+            android:name=".xray.XrayService"
+            android:exported="false"
+            android:process=":xray" />
+    </application>
+</manifest>
